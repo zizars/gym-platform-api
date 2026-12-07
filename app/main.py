@@ -1,21 +1,20 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.db.session import engine
-from app.db.base import Base
-import app.models  # Importante para que Base reconozca las clases
+from app.api.v1.api import api_router
 
-# Crea automáticamente las tablas en Supabase si no existen
-Base.metadata.create_all(bind=engine)
+app = FastAPI(title=settings.PROJECT_NAME, openapi_url=f"{settings.API_V1_STR}/openapi.json")
 
-app = FastAPI(
-    title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 @app.get("/health", tags=["Health"])
 def health_check():
-    return {
-        "status": "online",
-        "service": settings.PROJECT_NAME,
-        "database": "Supabase (PostgreSQL)"
-    }
+    return {"status": "ok", "project": settings.PROJECT_NAME}
+
+app.include_router(api_router, prefix=settings.API_V1_STR)
