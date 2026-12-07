@@ -17,6 +17,10 @@ class ProfileCreate(ProfileBase):
     pass
 
 
+class ProfileUpdate(ProfileBase):
+    pass
+
+
 class ProfileResponse(ProfileBase):
     id: int
     user_id: int
@@ -50,3 +54,7 @@ class UserResponse(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+
+class TokenData(BaseModel):
+    email: Optional[str] = None
