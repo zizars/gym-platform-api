@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Generator
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
 from app.core.config import settings
 from app.models.user import User, UserRole
+from app.models.plan import Subscription, SubscriptionStatus
 from app.schemas.user import TokenData
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -27,7 +29,7 @@ def get_current_user(
     db: Session = Depends(get_db),
     token: str = Depends(oauth2_scheme)
 ) -> User:
-    """Extrae el token del header, lo valida y recupera el usuario correspondiente."""
+    """Extrae el token del header, lo valida y recupera el usuario correspondiente por email."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="No se pudieron validar las credenciales de acceso",
@@ -35,14 +37,14 @@ def get_current_user(
     )
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
+        email: str = payload.get("sub")
+        if email is None:
             raise credentials_exception
-        token_data = TokenData(user_id=int(user_id))
-    except (JWTError, ValueError):
+        token_data = TokenData(email=email)
+    except JWTError:
         raise credentials_exception
 
-    user = db.query(User).filter(User.id == token_data.user_id).first()
+    user = db.query(User).filter(User.email == token_data.email).first()
     if not user:
         raise credentials_exception
     if not user.is_active:
@@ -60,9 +62,6 @@ def get_current_trainer_or_admin(
             detail="No tienes permisos suficientes. Se requiere rol de Entrenador o Administrador."
         )
     return current_user
-
-from datetime import datetime, timezone
-from app.models.plan import Subscription, SubscriptionStatus
 
 
 def get_current_subscriber_or_staff(
