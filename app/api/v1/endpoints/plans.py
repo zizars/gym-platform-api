@@ -1,7 +1,6 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from typing import List, Optional
 
 from app.api import deps
 from app.models.user import User
@@ -34,11 +33,16 @@ def create_exercise(
 @router.get("/exercises", response_model=List[ExerciseResponse])
 def list_exercises(
     muscle_group: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 50,
     db: Session = Depends(deps.get_db),
     current_user: User = Depends(deps.get_current_subscriber_or_staff)
 ):
-    """Lista los ejercicios disponibles."""
-    return db.query(Exercise).offset(skip).limit(limit).all()
+    """Lista los ejercicios disponibles, con filtro opcional por grupo muscular."""
+    query = db.query(Exercise)
+    if muscle_group:
+        query = query.filter(Exercise.muscle_group.ilike(f"%{muscle_group}%"))
+    return query.offset(skip).limit(limit).all()
 
 
 # --- Endpoints de Planes Mensuales ---
